@@ -30,6 +30,7 @@ class CloudBalancerApp {
     this.canvasControls = document.getElementById("canvas-controls");
     this.hudScore = document.getElementById("hud-score");
     this.hudLoad = document.getElementById("hud-load");
+    this.hudTimer = document.getElementById("hud-timer");
     this.finalScore = document.getElementById("final-score");
 
     this.state = GAME_STATES.MENU;
@@ -38,9 +39,17 @@ class CloudBalancerApp {
     this.progress = this.loadProgress();
     this.score = 0;
     this.load = 0;
+    this.timeLeft = 45;
     this.lastTime = 0;
     this.elapsed = 0;
     this.gridOffset = 0;
+
+    this.servers = [];
+    this.packets = [];
+    this.draggingPacket = null;
+    this.dragOffset = { x: 0, y: 0 };
+    this.statusMessage = "";
+    this.levelWon = false;
 
     this.clouds = [
       { x: 140, y: 115, scale: 1.0, speed: 8, alpha: 0.16 },
@@ -145,6 +154,10 @@ class CloudBalancerApp {
         }
       }
     });
+
+    this.canvas.addEventListener("pointerdown", (e) => this.onPointerDown(e));
+    window.addEventListener("pointermove", (e) => this.onPointerMove(e));
+    window.addEventListener("pointerup", (e) => this.onPointerUp(e));
   }
 
   goBack() {
@@ -245,13 +258,125 @@ class CloudBalancerApp {
     this.currentLevel = level;
     this.score = 0;
     this.load = 0;
+    this.timeLeft = 45;
+    this.levelWon = false;
+    this.draggingPacket = null;
+    this.statusMessage = "Drag all 5 packets onto servers (Max 5 per server)";
+
+    this.initLevel1();
     this.updateHud();
     this.setState(GAME_STATES.PLAYING);
+  }
+
+  initLevel1() {
+    this.servers = [
+      { id: "A", label: "Server A", x: 145, y: 120, w: 150, h: 220, capacity: 5, load: 0, flash: 0 },
+      { id: "B", label: "Server B", x: 405, y: 120, w: 150, h: 220, capacity: 5, load: 0, flash: 0 },
+      { id: "C", label: "Server C", x: 665, y: 120, w: 150, h: 220, capacity: 5, load: 0, flash: 0 },
+    ];
+
+    const packetColors = ["#5ce1e6", "#9d5cff", "#5b8cff", "#f472b6", "#34d399"];
+    this.packets = packetColors.map((color, idx) => {
+      const homeX = 240 + idx * 120;
+      const homeY = 445;
+      return {
+        id: idx + 1,
+        num: idx + 1,
+        color,
+        x: homeX,
+        y: homeY,
+        homeX,
+        homeY,
+        radius: 24,
+        placed: false,
+      };
+    });
+  }
+
+  getCanvasPoint(event) {
+    const rect = this.canvas.getBoundingClientRect();
+    const scaleX = this.canvas.width / rect.width;
+    const scaleY = this.canvas.height / rect.height;
+    return {
+      x: (event.clientX - rect.left) * scaleX,
+      y: (event.clientY - rect.top) * scaleY,
+    };
+  }
+
+  onPointerDown(event) {
+    if (this.state !== GAME_STATES.PLAYING || this.levelWon) return;
+    const pt = this.getCanvasPoint(event);
+
+    for (let i = this.packets.length - 1; i >= 0; i--) {
+      const pkt = this.packets[i];
+      if (pkt.placed) continue;
+      const dist = Math.hypot(pt.x - pkt.x, pt.y - pkt.y);
+      if (dist <= pkt.radius + 6) {
+        this.draggingPacket = pkt;
+        this.dragOffset = { x: pt.x - pkt.x, y: pt.y - pkt.y };
+        break;
+      }
+    }
+  }
+
+  onPointerMove(event) {
+    if (!this.draggingPacket || this.state !== GAME_STATES.PLAYING) return;
+    const pt = this.getCanvasPoint(event);
+    this.draggingPacket.x = pt.x - this.dragOffset.x;
+    this.draggingPacket.y = pt.y - this.dragOffset.y;
+  }
+
+  onPointerUp() {
+    if (!this.draggingPacket) return;
+    const pkt = this.draggingPacket;
+    this.draggingPacket = null;
+
+    const targetServer = this.servers.find(
+      (s) => pkt.x >= s.x && pkt.x <= s.x + s.w && pkt.y >= s.y && pkt.y <= s.y + s.h
+    );
+
+    if (targetServer) {
+      if (targetServer.load < targetServer.capacity) {
+        targetServer.load += 1;
+        targetServer.flash = 0.4;
+        pkt.placed = true;
+        this.score += 100;
+        this.statusMessage = `Packet #${pkt.num} routed to ${targetServer.label}`;
+
+        const totalLoad = this.servers.reduce((sum, s) => sum + s.load, 0);
+        const totalCap = this.servers.reduce((sum, s) => sum + s.capacity, 0);
+        this.load = Math.round((totalLoad / totalCap) * 100);
+        this.updateHud();
+
+        if (this.packets.every((p) => p.placed)) {
+          this.levelWon = true;
+          this.score += Math.ceil(this.timeLeft) * 10;
+          this.updateHud();
+          this.completeCurrentLevel();
+          this.statusMessage = "Level 1 Complete! Returning to Level Map...";
+          setTimeout(() => {
+            if (this.state === GAME_STATES.PLAYING) {
+              this.setState(GAME_STATES.LEVELMAP);
+            }
+          }, 1400);
+        }
+        return;
+      } else {
+        targetServer.flash = 0.5;
+        this.statusMessage = `${targetServer.label} is at max capacity (5/5)!`;
+      }
+    }
+
+    pkt.x = pkt.homeX;
+    pkt.y = pkt.homeY;
   }
 
   updateHud() {
     this.hudScore.textContent = String(this.score);
     this.hudLoad.textContent = `${this.load}%`;
+    if (this.hudTimer) {
+      this.hudTimer.textContent = `${Math.max(0, Math.ceil(this.timeLeft))}s`;
+    }
   }
 
   update(deltaSeconds) {
@@ -267,6 +392,23 @@ class CloudBalancerApp {
 
     for (const particle of this.dataParticles) {
       particle.t = (particle.t + particle.speed * deltaSeconds) % 1;
+    }
+
+    if (this.state === GAME_STATES.PLAYING && !this.levelWon) {
+      this.timeLeft -= deltaSeconds;
+      if (this.timeLeft <= 0) {
+        this.timeLeft = 0;
+        this.updateHud();
+        this.setState(GAME_STATES.GAMEOVER);
+        return;
+      }
+      this.updateHud();
+    }
+
+    for (const server of this.servers) {
+      if (server.flash > 0) {
+        server.flash = Math.max(0, server.flash - deltaSeconds);
+      }
     }
   }
 
@@ -412,15 +554,89 @@ class CloudBalancerApp {
     this.drawServerDecorations(ctx, width, height);
 
     if (this.state === GAME_STATES.PLAYING) {
-      ctx.fillStyle = "rgba(226, 232, 240, 0.82)";
-      ctx.font = "600 16px Inter, Segoe UI, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(
-        "Visual Foundation Ready — Gameplay Coming Next",
-        width / 2,
-        height / 2
-      );
+      this.drawLevel1Gameplay(ctx, width);
     }
+  }
+
+  drawLevel1Gameplay(ctx, width) {
+    // Level title & live instruction banner
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#f1f5f9";
+    ctx.font = "700 18px Inter, Segoe UI, sans-serif";
+    ctx.fillText("LEVEL 1: SERVER SETUP", width / 2, 42);
+
+    ctx.fillStyle = "#5ce1e6";
+    ctx.font = "600 13px Inter, Segoe UI, sans-serif";
+    ctx.fillText(this.statusMessage, width / 2, 66);
+
+    // Draw 3 Server Towers
+    for (const s of this.servers) {
+      const ratio = s.load / s.capacity;
+      const isFull = s.load >= s.capacity;
+
+      ctx.fillStyle = "rgba(14, 20, 44, 0.9)";
+      ctx.strokeStyle = isFull
+        ? "#f43f5e"
+        : s.flash > 0
+          ? "#5ce1e6"
+          : "rgba(157, 92, 255, 0.65)";
+      ctx.lineWidth = s.flash > 0 ? 3 : 2;
+      ctx.beginPath();
+      ctx.roundRect(s.x, s.y, s.w, s.h, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      // Server label
+      ctx.fillStyle = "#f1f5f9";
+      ctx.font = "700 15px Inter, Segoe UI, sans-serif";
+      ctx.fillText(s.label, s.x + s.w / 2, s.y + 28);
+
+      // Load bar background
+      const barX = s.x + 22;
+      const barY = s.y + 46;
+      const barW = s.w - 44;
+      const barH = 128;
+      ctx.fillStyle = "rgba(5, 8, 20, 0.8)";
+      ctx.beginPath();
+      ctx.roundRect(barX, barY, barW, barH, 8);
+      ctx.fill();
+
+      // Live load fill
+      if (ratio > 0) {
+        const fillH = barH * ratio;
+        ctx.fillStyle = isFull ? "#f43f5e" : ratio >= 0.8 ? "#a855f7" : "#5ce1e6";
+        ctx.beginPath();
+        ctx.roundRect(barX, barY + barH - fillH, barW, fillH, 8);
+        ctx.fill();
+      }
+
+      // Capacity text
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "700 14px Consolas, monospace";
+      ctx.fillText(`${s.load} / ${s.capacity}`, s.x + s.w / 2, s.y + s.h - 18);
+    }
+
+    // Draw 5 Data Packets
+    for (const pkt of this.packets) {
+      if (pkt.placed) continue;
+      ctx.save();
+      ctx.shadowColor = pkt.color;
+      ctx.shadowBlur = this.draggingPacket === pkt ? 22 : 12;
+      ctx.fillStyle = pkt.color;
+      ctx.beginPath();
+      ctx.arc(pkt.x, pkt.y, pkt.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#050814";
+      ctx.font = "800 16px Inter, Segoe UI, sans-serif";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(pkt.num), pkt.x, pkt.y + 1);
+      ctx.restore();
+    }
+
+    ctx.restore();
   }
 
   loop(timestamp) {
