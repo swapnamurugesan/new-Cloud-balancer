@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cloud Balancer — 2D Browser Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">CLOUD BALANCER</span>
+      </div>
+      <div class="hud-pills" aria-label="Game status">
+        <div class="hud-pill">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">LOAD</span>
+          <span id="hud-load" class="hud-value">0%</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="game-container" id="game-container">
+      <!-- Gameplay Canvas -->
+      <canvas id="game-canvas" width="960" height="540" aria-label="Cloud Balancer gameplay canvas"></canvas>
+
+      <!-- Screen: Main Menu -->
+      <section class="screen active" id="screen-menu" aria-labelledby="menu-title">
+        <div class="screen-card">
+          <p class="eyebrow">SYSTEM INITIALIZED</p>
+          <h1 id="menu-title">Cloud Balancer</h1>
+          <p class="subtitle">
+            Route incoming traffic, balance server nodes, and keep the cluster online.
+          </p>
+          <div class="button-group">
+            <button type="button" class="btn btn-primary" id="btn-start">Start Game</button>
+            <button type="button" class="btn btn-secondary" id="btn-how-to">How to Play</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen: How to Play -->
+      <section class="screen" id="screen-howto" aria-labelledby="howto-title">
+        <div class="screen-card">
+          <p class="eyebrow">DOCUMENTATION</p>
+          <h2 id="howto-title">How to Play</h2>
+          <ul class="instructions-list">
+            <li>Monitor incoming cloud traffic packets across active nodes.</li>
+            <li>Distribute workloads before any server reaches 100% capacity.</li>
+            <li>Use keyboard or pointer controls (to be implemented in gameplay).</li>
+          </ul>
+          <div class="button-group">
+            <button type="button" class="btn btn-primary" id="btn-howto-back">Back to Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen: Pause Overlay -->
+      <section class="screen" id="screen-pause" aria-labelledby="pause-title">
+        <div class="screen-card">
+          <p class="eyebrow">CLUSTER PAUSED</p>
+          <h2 id="pause-title">Simulation Paused</h2>
+          <div class="button-group">
+            <button type="button" class="btn btn-primary" id="btn-resume">Resume</button>
+            <button type="button" class="btn btn-secondary" id="btn-quit">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen: Game Over -->
+      <section class="screen" id="screen-gameover" aria-labelledby="gameover-title">
+        <div class="screen-card">
+          <p class="eyebrow">NODE OVERLOAD</p>
+          <h2 id="gameover-title">System Offline</h2>
+          <p class="subtitle">Final Score: <strong id="final-score">0</strong></p>
+          <div class="button-group">
+            <button type="button" class="btn btn-primary" id="btn-restart">Play Again</button>
+            <button type="button" class="btn btn-secondary" id="btn-gameover-menu">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- In-Game Floating Controls -->
+      <div class="canvas-controls hidden" id="canvas-controls">
+        <button type="button" class="btn btn-icon" id="btn-pause" aria-label="Pause game">Pause</button>
+      </div>
+    </main>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
