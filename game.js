@@ -3,6 +3,8 @@
  * Manages screen states, canvas initialization, and ambient background visuals.
  */
 
+const STORAGE_KEY = "cloud_balancer_progress_v1";
+
 const GAME_STATES = {
   MENU: "menu",
   LEVELMAP: "levelmap",
@@ -32,6 +34,8 @@ class CloudBalancerApp {
 
     this.state = GAME_STATES.MENU;
     this.previousState = GAME_STATES.MENU;
+    this.currentLevel = 1;
+    this.progress = this.loadProgress();
     this.score = 0;
     this.load = 0;
     this.lastTime = 0;
@@ -58,6 +62,7 @@ class CloudBalancerApp {
     }));
 
     this.bindEvents();
+    this.syncLevelMapUI();
     this.setState(GAME_STATES.MENU);
     requestAnimationFrame((timestamp) => this.loop(timestamp));
   }
@@ -81,7 +86,8 @@ class CloudBalancerApp {
 
     document.querySelectorAll(".level-node").forEach((node) => {
       node.addEventListener("click", () => {
-        if (node.classList.contains("locked")) {
+        const level = Number(node.dataset.level);
+        if (!this.isLevelUnlocked(level)) {
           node.classList.remove("shake");
           void node.offsetWidth;
           node.classList.add("shake");
@@ -91,7 +97,7 @@ class CloudBalancerApp {
         node.classList.add("selecting");
         setTimeout(() => {
           node.classList.remove("selecting");
-          this.startNewGame();
+          this.startNewGame(level);
         }, 260);
       });
     });
@@ -166,7 +172,77 @@ class CloudBalancerApp {
     }
   }
 
-  startNewGame() {
+  loadProgress() {
+    const fallback = { unlockedLevels: [1], completedLevels: [] };
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      const unlocked = Array.isArray(parsed.unlockedLevels) ? parsed.unlockedLevels : [1];
+      const completed = Array.isArray(parsed.completedLevels) ? parsed.completedLevels : [];
+      if (!unlocked.includes(1)) unlocked.unshift(1);
+      return { unlockedLevels: unlocked, completedLevels: completed };
+    } catch {
+      return fallback;
+    }
+  }
+
+  saveProgress() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.progress));
+    } catch {
+      // Ignore storage quota/privacy mode errors
+    }
+  }
+
+  isLevelUnlocked(level) {
+    return this.progress.unlockedLevels.includes(level);
+  }
+
+  isLevelCompleted(level) {
+    return this.progress.completedLevels.includes(level);
+  }
+
+  completeCurrentLevel() {
+    const level = this.currentLevel;
+    if (!this.progress.completedLevels.includes(level)) {
+      this.progress.completedLevels.push(level);
+    }
+    const nextLevel = level + 1;
+    if (nextLevel <= 3 && !this.progress.unlockedLevels.includes(nextLevel)) {
+      this.progress.unlockedLevels.push(nextLevel);
+    }
+    this.saveProgress();
+    this.syncLevelMapUI();
+  }
+
+  syncLevelMapUI() {
+    document.querySelectorAll(".level-slot").forEach((slot) => {
+      const node = slot.querySelector(".level-node");
+      const statusEl = slot.querySelector(".level-status");
+      const lockPill = slot.querySelector(".lock-pill");
+      if (!node || !statusEl) return;
+
+      const level = Number(node.dataset.level);
+      const unlocked = this.isLevelUnlocked(level);
+      const completed = this.isLevelCompleted(level);
+
+      node.classList.toggle("unlocked", unlocked);
+      node.classList.toggle("locked", !unlocked);
+      node.setAttribute("aria-disabled", String(!unlocked));
+
+      if (lockPill) {
+        lockPill.classList.toggle("hidden", unlocked);
+      }
+
+      statusEl.classList.toggle("status-unlocked", unlocked);
+      statusEl.classList.toggle("status-locked", !unlocked);
+      statusEl.textContent = completed ? "COMPLETED" : unlocked ? "UNLOCKED" : "LOCKED";
+    });
+  }
+
+  startNewGame(level = 1) {
+    this.currentLevel = level;
     this.score = 0;
     this.load = 0;
     this.updateHud();
