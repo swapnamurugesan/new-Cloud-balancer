@@ -11,6 +11,7 @@ const GAME_STATES = {
   HOWTO: "howto",
   PLAYING: "playing",
   PAUSED: "paused",
+  VICTORY: "victory",
   GAMEOVER: "gameover",
 };
 
@@ -24,6 +25,7 @@ class CloudBalancerApp {
       [GAME_STATES.LEVELMAP]: document.getElementById("screen-levelmap"),
       [GAME_STATES.HOWTO]: document.getElementById("screen-howto"),
       [GAME_STATES.PAUSED]: document.getElementById("screen-pause"),
+      [GAME_STATES.VICTORY]: document.getElementById("screen-victory"),
       [GAME_STATES.GAMEOVER]: document.getElementById("screen-gameover"),
     };
 
@@ -32,6 +34,7 @@ class CloudBalancerApp {
     this.hudLoad = document.getElementById("hud-load");
     this.hudTimer = document.getElementById("hud-timer");
     this.finalScore = document.getElementById("final-score");
+    this.victoryScore = document.getElementById("victory-score");
 
     this.state = GAME_STATES.MENU;
     this.previousState = GAME_STATES.MENU;
@@ -145,6 +148,23 @@ class CloudBalancerApp {
       this.setState(GAME_STATES.MENU);
     });
 
+    document.getElementById("btn-victory-replay").addEventListener("click", () => {
+      this.startNewGame(this.currentLevel);
+    });
+
+    document.getElementById("btn-victory-map").addEventListener("click", () => {
+      this.setState(GAME_STATES.LEVELMAP);
+    });
+
+    document.getElementById("btn-victory-next").addEventListener("click", () => {
+      const nextLevel = this.currentLevel + 1;
+      if (nextLevel <= 3 && this.isLevelUnlocked(nextLevel)) {
+        this.startNewGame(nextLevel);
+      } else {
+        this.setState(GAME_STATES.LEVELMAP);
+      }
+    });
+
     window.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
         if (this.state === GAME_STATES.PLAYING) {
@@ -182,6 +202,8 @@ class CloudBalancerApp {
 
     if (nextState === GAME_STATES.GAMEOVER) {
       this.finalScore.textContent = String(this.score);
+    } else if (nextState === GAME_STATES.VICTORY && this.victoryScore) {
+      this.victoryScore.textContent = String(this.score);
     }
   }
 
@@ -353,12 +375,12 @@ class CloudBalancerApp {
           this.score += Math.ceil(this.timeLeft) * 10;
           this.updateHud();
           this.completeCurrentLevel();
-          this.statusMessage = "Level 1 Complete! Returning to Level Map...";
+          this.statusMessage = "All packets balanced! Level Complete!";
           setTimeout(() => {
             if (this.state === GAME_STATES.PLAYING) {
-              this.setState(GAME_STATES.LEVELMAP);
+              this.setState(GAME_STATES.VICTORY);
             }
-          }, 1400);
+          }, 350);
         }
         return;
       } else {

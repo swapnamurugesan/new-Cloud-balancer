@@ -588,6 +588,50 @@ body::before {
   margin-bottom: 0;
 }
 
+.victory-card {
+  max-width: 500px;
+}
+
+.victory-trophy {
+  font-size: 3rem;
+  line-height: 1;
+  margin-bottom: 0.5rem;
+  filter: drop-shadow(0 0 18px rgba(250, 204, 21, 0.55));
+  animation: trophyBounce 1.8s ease-in-out infinite;
+}
+
+@keyframes trophyBounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-6px) scale(1.06); }
+}
+
+.victory-stars {
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-bottom: 0.85rem;
+}
+
+.victory-stars .star {
+  font-size: 1.75rem;
+  color: #facc15;
+  text-shadow: 0 0 14px rgba(250, 204, 21, 0.75);
+  animation: starPop 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.victory-stars .star:nth-child(2) {
+  animation-delay: 0.12s;
+}
+
+.victory-stars .star:nth-child(3) {
+  animation-delay: 0.24s;
+}
+
+@keyframes starPop {
+  0% { transform: scale(0); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
 .hidden {
   display: none;
 }
