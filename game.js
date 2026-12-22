@@ -5,6 +5,7 @@
 
 const GAME_STATES = {
   MENU: "menu",
+  LEVELMAP: "levelmap",
   HOWTO: "howto",
   PLAYING: "playing",
   PAUSED: "paused",
@@ -18,6 +19,7 @@ class CloudBalancerApp {
 
     this.screens = {
       [GAME_STATES.MENU]: document.getElementById("screen-menu"),
+      [GAME_STATES.LEVELMAP]: document.getElementById("screen-levelmap"),
       [GAME_STATES.HOWTO]: document.getElementById("screen-howto"),
       [GAME_STATES.PAUSED]: document.getElementById("screen-pause"),
       [GAME_STATES.GAMEOVER]: document.getElementById("screen-gameover"),
@@ -41,6 +43,19 @@ class CloudBalancerApp {
       { x: 780, y: 135, scale: 0.9, speed: 10, alpha: 0.14 },
     ];
 
+    this.networkLinks = [
+      { x1: 71, y1: 420, x2: 240, y2: 465 },
+      { x1: 240, y1: 465, x2: 480, y2: 445 },
+      { x1: 480, y1: 445, x2: 720, y2: 465 },
+      { x1: 720, y1: 465, x2: 889, y2: 410 },
+    ];
+
+    this.dataParticles = this.networkLinks.map((link, index) => ({
+      linkIndex: index,
+      t: index * 0.25,
+      speed: 0.32 + (index % 2) * 0.14,
+    }));
+
     this.bindEvents();
     this.setState(GAME_STATES.MENU);
     requestAnimationFrame((timestamp) => this.loop(timestamp));
@@ -49,6 +64,14 @@ class CloudBalancerApp {
   bindEvents() {
     document.getElementById("btn-start").addEventListener("click", () => {
       this.startNewGame();
+    });
+
+    document.getElementById("btn-level-map").addEventListener("click", () => {
+      this.setState(GAME_STATES.LEVELMAP);
+    });
+
+    document.getElementById("btn-levelmap-back").addEventListener("click", () => {
+      this.setState(GAME_STATES.MENU);
     });
 
     document.getElementById("btn-how-to").addEventListener("click", () => {
@@ -129,6 +152,10 @@ class CloudBalancerApp {
         cloud.x = -160;
       }
     }
+
+    for (const particle of this.dataParticles) {
+      particle.t = (particle.t + particle.speed * deltaSeconds) % 1;
+    }
   }
 
   drawBackground(ctx, width, height) {
@@ -192,8 +219,37 @@ class CloudBalancerApp {
   }
 
   drawServerDecorations(ctx, width, height) {
+    // Glowing connection lines between server towers
+    ctx.save();
+    ctx.strokeStyle = "rgba(91, 140, 255, 0.28)";
+    ctx.lineWidth = 1.5;
+    for (const link of this.networkLinks) {
+      ctx.beginPath();
+      ctx.moveTo(link.x1, link.y1);
+      ctx.lineTo(link.x2, link.y2);
+      ctx.stroke();
+    }
+
+    // Moving data particles along network links
+    for (const particle of this.dataParticles) {
+      const link = this.networkLinks[particle.linkIndex];
+      const px = link.x1 + (link.x2 - link.x1) * particle.t;
+      const py = link.y1 + (link.y2 - link.y1) * particle.t;
+
+      ctx.shadowColor = "rgba(92, 225, 230, 0.9)";
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = "#5ce1e6";
+      ctx.beginPath();
+      ctx.arc(px, py, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
     const racks = [
       { x: 44, y: height - 150, w: 54, h: 122 },
+      { x: 218, y: height - 96, w: 44, h: 72 },
+      { x: 458, y: height - 116, w: 44, h: 92 },
+      { x: 698, y: height - 96, w: 44, h: 72 },
       { x: width - 98, y: height - 166, w: 54, h: 138 },
     ];
 

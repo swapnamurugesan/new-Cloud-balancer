@@ -31,15 +31,30 @@
 
       <!-- Screen: Main Menu -->
       <section class="screen active" id="screen-menu" aria-labelledby="menu-title">
-        <div class="screen-card">
-          <p class="eyebrow">SYSTEM INITIALIZED</p>
-          <h1 id="menu-title">Cloud Balancer</h1>
+        <div class="screen-card menu-card">
+          <p class="eyebrow">CLOUD INFRASTRUCTURE SIMULATION</p>
+          <h1 id="menu-title" class="hero-title">CLOUD BALANCER</h1>
           <p class="subtitle">
-            Route incoming traffic, balance server nodes, and keep the cluster online.
+            Route incoming traffic, balance server towers, and keep the cloud cluster online.
+          </p>
+          <div class="button-group menu-actions">
+            <button type="button" class="btn btn-primary btn-hero" id="btn-start">PLAY GAME</button>
+            <button type="button" class="btn btn-accent" id="btn-level-map">LEVEL MAP</button>
+            <button type="button" class="btn btn-secondary" id="btn-how-to">HOW TO PLAY</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen: Level Map (Placeholder for future levels) -->
+      <section class="screen" id="screen-levelmap" aria-labelledby="levelmap-title">
+        <div class="screen-card">
+          <p class="eyebrow">CLUSTER SECTORS</p>
+          <h2 id="levelmap-title">Level Map</h2>
+          <p class="subtitle">
+            Select a cloud region to deploy. Sector nodes will unlock as you progress.
           </p>
           <div class="button-group">
-            <button type="button" class="btn btn-primary" id="btn-start">Start Game</button>
-            <button type="button" class="btn btn-secondary" id="btn-how-to">How to Play</button>
+            <button type="button" class="btn btn-primary" id="btn-levelmap-back">Back to Menu</button>
           </div>
         </div>
       </section>
