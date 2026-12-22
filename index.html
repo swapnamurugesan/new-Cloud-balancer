@@ -45,32 +45,57 @@
         </div>
       </section>
 
-      <!-- Screen: Level Map (Placeholder for future levels) -->
+      <!-- Screen: Level Selection Map -->
       <section class="screen" id="screen-levelmap" aria-labelledby="levelmap-title">
-        <div class="screen-card">
+        <div class="screen-card levelmap-card">
+          <button type="button" class="btn-close" id="btn-levelmap-close" aria-label="Close level map">&times;</button>
           <p class="eyebrow">CLUSTER SECTORS</p>
-          <h2 id="levelmap-title">Level Map</h2>
-          <p class="subtitle">
-            Select a cloud region to deploy. Sector nodes will unlock as you progress.
-          </p>
+          <h2 id="levelmap-title">Level Selection Map</h2>
+          <p class="subtitle">Choose a cloud region to deploy and balance incoming traffic.</p>
+          <div class="level-grid">
+            <button type="button" class="level-node unlocked" data-level="1">
+              <span class="level-num">01</span>
+              <span class="level-name">Edge Gateway</span>
+              <span class="level-status">READY</span>
+            </button>
+            <button type="button" class="level-node unlocked" data-level="2">
+              <span class="level-num">02</span>
+              <span class="level-name">Core Cluster</span>
+              <span class="level-status">READY</span>
+            </button>
+            <button type="button" class="level-node unlocked" data-level="3">
+              <span class="level-num">03</span>
+              <span class="level-name">Neural Mesh</span>
+              <span class="level-status">READY</span>
+            </button>
+          </div>
           <div class="button-group">
-            <button type="button" class="btn btn-primary" id="btn-levelmap-back">Back to Menu</button>
+            <button type="button" class="btn btn-secondary" id="btn-levelmap-back">Back</button>
           </div>
         </div>
       </section>
 
-      <!-- Screen: How to Play -->
+      <!-- Screen: How to Play Popup -->
       <section class="screen" id="screen-howto" aria-labelledby="howto-title">
-        <div class="screen-card">
+        <div class="screen-card howto-card">
+          <button type="button" class="btn-close" id="btn-howto-close" aria-label="Close instructions">&times;</button>
           <p class="eyebrow">DOCUMENTATION</p>
           <h2 id="howto-title">How to Play</h2>
-          <ul class="instructions-list">
-            <li>Monitor incoming cloud traffic packets across active nodes.</li>
-            <li>Distribute workloads before any server reaches 100% capacity.</li>
-            <li>Use keyboard or pointer controls (to be implemented in gameplay).</li>
-          </ul>
+          <div class="howto-sections">
+            <div class="howto-block">
+              <h3>Objective</h3>
+              <p>Route incoming cloud traffic packets across server towers and keep every node below 100% load.</p>
+            </div>
+            <div class="howto-block">
+              <h3>Controls</h3>
+              <ul class="instructions-list">
+                <li><strong>Click / Tap:</strong> Select a server tower or route traffic.</li>
+                <li><strong>Esc:</strong> Pause or resume the active simulation.</li>
+              </ul>
+            </div>
+          </div>
           <div class="button-group">
-            <button type="button" class="btn btn-primary" id="btn-howto-back">Back to Menu</button>
+            <button type="button" class="btn btn-primary" id="btn-howto-back">Back</button>
           </div>
         </div>
       </section>

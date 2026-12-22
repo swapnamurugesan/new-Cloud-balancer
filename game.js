@@ -31,6 +31,7 @@ class CloudBalancerApp {
     this.finalScore = document.getElementById("final-score");
 
     this.state = GAME_STATES.MENU;
+    this.previousState = GAME_STATES.MENU;
     this.score = 0;
     this.load = 0;
     this.lastTime = 0;
@@ -63,7 +64,7 @@ class CloudBalancerApp {
 
   bindEvents() {
     document.getElementById("btn-start").addEventListener("click", () => {
-      this.startNewGame();
+      this.setState(GAME_STATES.LEVELMAP);
     });
 
     document.getElementById("btn-level-map").addEventListener("click", () => {
@@ -71,7 +72,17 @@ class CloudBalancerApp {
     });
 
     document.getElementById("btn-levelmap-back").addEventListener("click", () => {
-      this.setState(GAME_STATES.MENU);
+      this.goBack();
+    });
+
+    document.getElementById("btn-levelmap-close").addEventListener("click", () => {
+      this.goBack();
+    });
+
+    document.querySelectorAll(".level-node").forEach((node) => {
+      node.addEventListener("click", () => {
+        this.startNewGame();
+      });
     });
 
     document.getElementById("btn-how-to").addEventListener("click", () => {
@@ -79,7 +90,11 @@ class CloudBalancerApp {
     });
 
     document.getElementById("btn-howto-back").addEventListener("click", () => {
-      this.setState(GAME_STATES.MENU);
+      this.goBack();
+    });
+
+    document.getElementById("btn-howto-close").addEventListener("click", () => {
+      this.goBack();
     });
 
     document.getElementById("btn-pause").addEventListener("click", () => {
@@ -115,7 +130,17 @@ class CloudBalancerApp {
     });
   }
 
+  goBack() {
+    const target = this.previousState && this.previousState !== this.state
+      ? this.previousState
+      : GAME_STATES.MENU;
+    this.setState(target);
+  }
+
   setState(nextState) {
+    if (this.state !== nextState) {
+      this.previousState = this.state;
+    }
     this.state = nextState;
 
     Object.entries(this.screens).forEach(([key, element]) => {
