@@ -81,7 +81,18 @@ class CloudBalancerApp {
 
     document.querySelectorAll(".level-node").forEach((node) => {
       node.addEventListener("click", () => {
-        this.startNewGame();
+        if (node.classList.contains("locked")) {
+          node.classList.remove("shake");
+          void node.offsetWidth;
+          node.classList.add("shake");
+          return;
+        }
+
+        node.classList.add("selecting");
+        setTimeout(() => {
+          node.classList.remove("selecting");
+          this.startNewGame();
+        }, 260);
       });
     });
 

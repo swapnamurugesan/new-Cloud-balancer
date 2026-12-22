@@ -51,26 +51,70 @@
           <button type="button" class="btn-close" id="btn-levelmap-close" aria-label="Close level map">&times;</button>
           <p class="eyebrow">CLUSTER SECTORS</p>
           <h2 id="levelmap-title">Level Selection Map</h2>
-          <p class="subtitle">Choose a cloud region to deploy and balance incoming traffic.</p>
-          <div class="level-grid">
-            <button type="button" class="level-node unlocked" data-level="1">
-              <span class="level-num">01</span>
-              <span class="level-name">Edge Gateway</span>
-              <span class="level-status">READY</span>
-            </button>
-            <button type="button" class="level-node unlocked" data-level="2">
-              <span class="level-num">02</span>
-              <span class="level-name">Core Cluster</span>
-              <span class="level-status">READY</span>
-            </button>
-            <button type="button" class="level-node unlocked" data-level="3">
-              <span class="level-num">03</span>
-              <span class="level-name">Neural Mesh</span>
-              <span class="level-status">READY</span>
-            </button>
+          <p class="subtitle">Select an unlocked cloud sector to begin balancing.</p>
+
+          <div class="level-map-track">
+            <svg class="cloud-pathway" viewBox="0 0 520 90" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="pathwayGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#5ce1e6" />
+                  <stop offset="50%" stop-color="#9d5cff" />
+                  <stop offset="100%" stop-color="#5b8cff" />
+                </linearGradient>
+              </defs>
+              <path class="pathway-glow" d="M 65 45 Q 165 10, 260 45 T 455 45" />
+              <path class="pathway-line" d="M 65 45 Q 165 10, 260 45 T 455 45" />
+            </svg>
+
+            <div class="level-nodes">
+              <!-- Level 1: Server Setup (Unlocked) -->
+              <div class="level-slot">
+                <button type="button" class="level-node unlocked" data-level="1" aria-label="Level 1: Server Setup (Unlocked)">
+                  <svg class="level-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                    <rect x="6" y="5" width="20" height="7" rx="2" stroke="currentColor" stroke-width="2" />
+                    <rect x="6" y="14" width="20" height="7" rx="2" stroke="currentColor" stroke-width="2" />
+                    <circle cx="10" cy="8.5" r="1.2" fill="currentColor" />
+                    <circle cx="10" cy="17.5" r="1.2" fill="currentColor" />
+                    <path d="M16 21v5M11 26h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                  </svg>
+                  <span class="level-badge">01</span>
+                </button>
+                <span class="level-name">Server Setup</span>
+                <span class="level-status status-unlocked">UNLOCKED</span>
+              </div>
+
+              <!-- Level 2: Cloud Traffic (Locked) -->
+              <div class="level-slot">
+                <button type="button" class="level-node locked" data-level="2" aria-label="Level 2: Cloud Traffic (Locked)" aria-disabled="true">
+                  <svg class="level-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                    <path d="M9 21h14a5 5 0 0 0 .8-9.93A6.5 6.5 0 0 0 11.2 9.6 4.8 4.8 0 0 0 9 21Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+                    <path d="M13 25l3-3 3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <span class="level-badge">02</span>
+                  <span class="lock-pill" aria-hidden="true">&#128274;</span>
+                </button>
+                <span class="level-name">Cloud Traffic</span>
+                <span class="level-status status-locked">LOCKED</span>
+              </div>
+
+              <!-- Level 3: Cloud Rescue (Locked) -->
+              <div class="level-slot">
+                <button type="button" class="level-node locked" data-level="3" aria-label="Level 3: Cloud Rescue (Locked)" aria-disabled="true">
+                  <svg class="level-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                    <path d="M16 4l9 4v7c0 6-3.8 10.7-9 13-5.2-2.3-9-7-9-13V8l9-4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+                    <path d="M16 11v8M12 15h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                  </svg>
+                  <span class="level-badge">03</span>
+                  <span class="lock-pill" aria-hidden="true">&#128274;</span>
+                </button>
+                <span class="level-name">Cloud Rescue</span>
+                <span class="level-status status-locked">LOCKED</span>
+              </div>
+            </div>
           </div>
+
           <div class="button-group">
-            <button type="button" class="btn btn-secondary" id="btn-levelmap-back">Back</button>
+            <button type="button" class="btn btn-secondary" id="btn-levelmap-back">Back to Home</button>
           </div>
         </div>
       </section>

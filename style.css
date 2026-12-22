@@ -396,55 +396,170 @@ body::before {
   transform: scale(1.06);
 }
 
-.levelmap-card,
+.levelmap-card {
+  max-width: 640px;
+}
+
 .howto-card {
   max-width: 540px;
 }
 
-.level-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.85rem;
-  margin-bottom: 1.5rem;
+.level-map-track {
+  position: relative;
+  padding: 0.75rem 0.5rem 1.5rem;
 }
 
-.level-node {
-  cursor: pointer;
+.cloud-pathway {
+  position: absolute;
+  top: 22px;
+  left: 8%;
+  width: 84%;
+  height: 76px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.pathway-glow {
+  fill: none;
+  stroke: url(#pathwayGrad);
+  stroke-width: 6;
+  stroke-linecap: round;
+  opacity: 0.28;
+  filter: blur(5px);
+}
+
+.pathway-line {
+  fill: none;
+  stroke: url(#pathwayGrad);
+  stroke-width: 2.5;
+  stroke-dasharray: 8 8;
+  stroke-linecap: round;
+  animation: pathwayFlow 18s linear infinite;
+}
+
+@keyframes pathwayFlow {
+  to {
+    stroke-dashoffset: -160;
+  }
+}
+
+.level-nodes {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.level-slot {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.35rem;
-  padding: 1rem 0.75rem;
-  border-radius: var(--radius-md);
-  background: rgba(14, 20, 44, 0.78);
-  border: 1px solid var(--border-neon);
+  gap: 0.5rem;
+}
+
+.level-node {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
   color: var(--text-primary);
+  background: radial-gradient(circle at 30% 30%, rgba(30, 41, 82, 0.95), rgba(10, 14, 32, 0.96));
+  border: 2px solid var(--border-neon);
   transition: transform var(--transition-smooth), border-color var(--transition-smooth), box-shadow var(--transition-smooth);
 }
 
-.level-node:hover {
-  transform: translateY(-3px);
+.level-node.unlocked {
+  cursor: pointer;
   border-color: var(--neon-cyan);
-  box-shadow: 0 8px 22px rgba(91, 140, 255, 0.3);
+  box-shadow: 0 0 22px rgba(92, 225, 230, 0.32), inset 0 0 14px rgba(157, 92, 255, 0.25);
 }
 
-.level-num {
-  font-family: "Consolas", "Cascadia Code", monospace;
-  font-size: 1.1rem;
-  font-weight: 700;
+.level-node.unlocked:hover {
+  transform: translateY(-4px) scale(1.06);
+  border-color: #ffffff;
+  box-shadow: 0 0 30px rgba(157, 92, 255, 0.65), 0 0 16px rgba(92, 225, 230, 0.5);
+}
+
+.level-node.unlocked.selecting {
+  transform: scale(1.16);
+  box-shadow: 0 0 42px rgba(92, 225, 230, 0.9);
+}
+
+.level-node.locked {
+  cursor: not-allowed;
+  opacity: 0.52;
+  border-style: dashed;
+  border-color: rgba(148, 163, 184, 0.35);
+}
+
+.level-node.locked.shake {
+  animation: nodeShake 0.32s ease;
+}
+
+@keyframes nodeShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+.level-icon {
+  width: 30px;
+  height: 30px;
   color: var(--neon-cyan);
 }
 
+.level-node.locked .level-icon {
+  color: var(--text-muted);
+}
+
+.level-badge {
+  font-family: "Consolas", "Cascadia Code", monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.lock-pill {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #0e1530;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+}
+
 .level-name {
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-primary);
 }
 
 .level-status {
   font-size: 0.68rem;
-  letter-spacing: 0.1em;
-  color: var(--neon-purple);
+  letter-spacing: 0.12em;
   font-weight: 700;
+}
+
+.status-unlocked {
+  color: var(--neon-cyan);
+}
+
+.status-locked {
+  color: var(--text-muted);
 }
 
 .howto-sections {
