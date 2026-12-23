@@ -592,6 +592,24 @@ body::before {
   max-width: 500px;
 }
 
+.victory-card.grand-victory {
+  border-color: #facc15;
+  box-shadow:
+    0 20px 55px rgba(3, 6, 18, 0.8),
+    0 0 42px rgba(250, 204, 21, 0.28),
+    0 0 28px rgba(157, 92, 255, 0.35);
+  animation: grandCelebrate 2.2s ease-in-out infinite alternate;
+}
+
+@keyframes grandCelebrate {
+  0% {
+    box-shadow: 0 20px 55px rgba(3, 6, 18, 0.8), 0 0 32px rgba(250, 204, 21, 0.22);
+  }
+  100% {
+    box-shadow: 0 20px 55px rgba(3, 6, 18, 0.8), 0 0 54px rgba(92, 225, 230, 0.42);
+  }
+}
+
 .victory-trophy {
   font-size: 3rem;
   line-height: 1;

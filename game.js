@@ -37,6 +37,9 @@ class CloudBalancerApp {
     this.victoryScore = document.getElementById("victory-score");
     this.victoryTitle = document.getElementById("victory-title");
     this.btnVictoryPrev = document.getElementById("btn-victory-prev");
+    this.btnVictoryReplay = document.getElementById("btn-victory-replay");
+    this.btnVictoryNext = document.getElementById("btn-victory-next");
+    this.victoryCard = document.querySelector(".victory-card");
 
     this.state = GAME_STATES.MENU;
     this.previousState = GAME_STATES.MENU;
@@ -215,14 +218,26 @@ class CloudBalancerApp {
     if (nextState === GAME_STATES.GAMEOVER) {
       this.finalScore.textContent = String(this.score);
     } else if (nextState === GAME_STATES.VICTORY) {
+      const isFinalLevel = this.currentLevel === 3;
       if (this.victoryScore) {
         this.victoryScore.textContent = String(this.score);
       }
       if (this.victoryTitle) {
-        this.victoryTitle.textContent = `CONGRATULATIONS! Level ${this.currentLevel} Completed`;
+        this.victoryTitle.textContent = isFinalLevel
+          ? "CLOUD NETWORK BALANCED!"
+          : `CONGRATULATIONS! Level ${this.currentLevel} Completed`;
+      }
+      if (this.victoryCard) {
+        this.victoryCard.classList.toggle("grand-victory", isFinalLevel);
+      }
+      if (this.btnVictoryReplay) {
+        this.btnVictoryReplay.textContent = isFinalLevel ? "Replay Game" : "Replay";
       }
       if (this.btnVictoryPrev) {
-        this.btnVictoryPrev.classList.toggle("hidden", this.currentLevel <= 1);
+        this.btnVictoryPrev.classList.toggle("hidden", this.currentLevel <= 1 || isFinalLevel);
+      }
+      if (this.btnVictoryNext) {
+        this.btnVictoryNext.classList.toggle("hidden", isFinalLevel);
       }
     }
   }
