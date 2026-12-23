@@ -100,11 +100,11 @@ class CloudBalancerApp {
     });
 
     document.getElementById("btn-levelmap-back").addEventListener("click", () => {
-      this.goBack();
+      this.setState(GAME_STATES.MENU);
     });
 
     document.getElementById("btn-levelmap-close").addEventListener("click", () => {
-      this.goBack();
+      this.setState(GAME_STATES.MENU);
     });
 
     document.querySelectorAll(".level-node").forEach((node) => {
@@ -177,7 +177,7 @@ class CloudBalancerApp {
     });
 
     document.getElementById("btn-restart").addEventListener("click", () => {
-      this.startNewGame();
+      this.startNewGame(this.currentLevel);
     });
 
     document.getElementById("btn-gameover-menu").addEventListener("click", () => {
@@ -243,6 +243,8 @@ class CloudBalancerApp {
     this.canvasControls.classList.toggle("hidden", !isPlaying);
     if (isPlaying) {
       this.syncNavButtons();
+    } else if (nextState === GAME_STATES.LEVELMAP) {
+      this.syncLevelMapUI();
     }
 
     if (nextState === GAME_STATES.GAMEOVER) {
