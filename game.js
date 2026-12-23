@@ -56,6 +56,7 @@ class CloudBalancerApp {
 
     this.servers = [];
     this.packets = [];
+    this.effects = [];
     this.level2Links = [];
     this.level2Pulses = [];
     this.spawnTimer = 0;
@@ -568,6 +569,11 @@ class CloudBalancerApp {
       if (targetServer.load + pktValue <= targetServer.capacity) {
         targetServer.load += pktValue;
         targetServer.flash = 0.4;
+        this.spawnEffect(
+          targetServer.x + targetServer.w / 2,
+          targetServer.y + targetServer.h / 2,
+          "#5ce1e6"
+        );
         pkt.placed = true;
         this.score += 100 * pktValue;
         this.statusMessage = `Packet (+${pktValue}) routed to ${targetServer.label}`;
@@ -592,6 +598,12 @@ class CloudBalancerApp {
         return;
       } else {
         targetServer.flash = 0.5;
+        targetServer.warning = 0.6;
+        this.spawnEffect(
+          targetServer.x + targetServer.w / 2,
+          targetServer.y + targetServer.h / 2,
+          "#f43f5e"
+        );
         this.statusMessage = `${targetServer.label} would overload (Max ${targetServer.capacity})!`;
       }
     }
@@ -683,7 +695,23 @@ class CloudBalancerApp {
       if (server.flash > 0) {
         server.flash = Math.max(0, server.flash - deltaSeconds);
       }
+      if (server.warning > 0) {
+        server.warning = Math.max(0, server.warning - deltaSeconds);
+      }
     }
+
+    for (let i = this.effects.length - 1; i >= 0; i--) {
+      const fx = this.effects[i];
+      fx.life -= deltaSeconds;
+      fx.radius += 90 * deltaSeconds;
+      if (fx.life <= 0) {
+        this.effects.splice(i, 1);
+      }
+    }
+  }
+
+  spawnEffect(x, y, color) {
+    this.effects.push({ x, y, color, radius: 18, life: 0.45, maxLife: 0.45 });
   }
 
   drawBackground(ctx, width, height) {
@@ -728,8 +756,9 @@ class CloudBalancerApp {
   }
 
   drawGlowingCloud(ctx, cloud) {
+    const bobY = Math.sin(this.elapsed * 0.9 + cloud.x * 0.01) * 4;
     ctx.save();
-    ctx.translate(cloud.x, cloud.y);
+    ctx.translate(cloud.x, cloud.y + bobY);
     ctx.scale(cloud.scale, cloud.scale);
 
     ctx.shadowColor = "rgba(157, 92, 255, 0.45)";
@@ -871,22 +900,40 @@ class CloudBalancerApp {
       }
     }
 
-    // Draw 3 Server Towers
+    // Draw Server Towers
     for (const s of this.servers) {
       const ratio = s.load / s.capacity;
       const isFull = s.load >= s.capacity;
+      const isHovered =
+        this.draggingPacket &&
+        this.draggingPacket.x >= s.x &&
+        this.draggingPacket.x <= s.x + s.w &&
+        this.draggingPacket.y >= s.y &&
+        this.draggingPacket.y <= s.y + s.h;
+
+      const shakeX = s.warning > 0 ? Math.sin(this.elapsed * 45) * 3 : 0;
+
+      ctx.save();
+      ctx.translate(shakeX, 0);
+      ctx.shadowColor = isFull || s.warning > 0
+        ? "rgba(244, 63, 94, 0.55)"
+        : isHovered
+          ? "rgba(92, 225, 230, 0.65)"
+          : "rgba(157, 92, 255, 0.35)";
+      ctx.shadowBlur = isHovered || s.flash > 0 ? 22 : 12;
 
       ctx.fillStyle = "rgba(14, 20, 44, 0.9)";
-      ctx.strokeStyle = isFull
+      ctx.strokeStyle = isFull || s.warning > 0
         ? "#f43f5e"
-        : s.flash > 0
+        : isHovered || s.flash > 0
           ? "#5ce1e6"
           : "rgba(157, 92, 255, 0.65)";
-      ctx.lineWidth = s.flash > 0 ? 3 : 2;
+      ctx.lineWidth = isHovered || s.flash > 0 ? 3 : 2;
       ctx.beginPath();
       ctx.roundRect(s.x, s.y, s.w, s.h, 14);
       ctx.fill();
       ctx.stroke();
+      ctx.restore();
 
       // Server label
       ctx.fillStyle = "#f1f5f9";
@@ -918,22 +965,39 @@ class CloudBalancerApp {
       ctx.fillText(`${s.load} / ${s.capacity}`, s.x + s.w / 2, s.y + s.h - 18);
     }
 
-    // Draw 5 Data Packets
+    // Draw Data Packets
     for (const pkt of this.packets) {
       if (pkt.placed) continue;
+      const isDragging = this.draggingPacket === pkt;
+      const pulse = isDragging ? 1.12 : 1 + Math.sin(this.elapsed * 3.5 + pkt.id) * 0.04;
       ctx.save();
+      ctx.translate(pkt.x, pkt.y);
+      ctx.scale(pulse, pulse);
       ctx.shadowColor = pkt.color;
-      ctx.shadowBlur = this.draggingPacket === pkt ? 22 : 12;
+      ctx.shadowBlur = isDragging ? 24 : 14;
       ctx.fillStyle = pkt.color;
       ctx.beginPath();
-      ctx.arc(pkt.x, pkt.y, pkt.radius, 0, Math.PI * 2);
+      ctx.arc(0, 0, pkt.radius, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.shadowBlur = 0;
       ctx.fillStyle = "#050814";
       ctx.font = "800 16px Inter, Segoe UI, sans-serif";
       ctx.textBaseline = "middle";
-      ctx.fillText(String(pkt.num), pkt.x, pkt.y + 1);
+      ctx.fillText(String(pkt.num), 0, 1);
+      ctx.restore();
+    }
+
+    // Success & Warning ring effects
+    for (const fx of this.effects) {
+      const alpha = Math.max(0, fx.life / fx.maxLife);
+      ctx.save();
+      ctx.strokeStyle = fx.color;
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(fx.x, fx.y, fx.radius, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.restore();
     }
 
