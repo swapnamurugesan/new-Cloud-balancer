@@ -353,22 +353,32 @@ body::before {
 
 .canvas-controls {
   position: absolute;
-  top: 1rem;
-  right: 1rem;
+  top: 0.85rem;
+  right: 0.85rem;
   z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: flex-end;
 }
 
 .btn-icon {
-  padding: 0.5rem 1rem;
-  font-size: 0.82rem;
+  padding: 0.42rem 0.78rem;
+  font-size: 0.78rem;
   color: var(--text-primary);
-  background: rgba(13, 19, 42, 0.82);
+  background: rgba(13, 19, 42, 0.84);
   backdrop-filter: blur(8px);
   border-color: var(--border-neon);
 }
 
-.btn-icon:hover {
+.btn-icon:hover:not(:disabled) {
   border-color: var(--neon-cyan);
+}
+
+.btn-icon:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .btn-close {

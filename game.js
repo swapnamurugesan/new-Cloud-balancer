@@ -40,6 +40,8 @@ class CloudBalancerApp {
     this.btnVictoryReplay = document.getElementById("btn-victory-replay");
     this.btnVictoryNext = document.getElementById("btn-victory-next");
     this.victoryCard = document.querySelector(".victory-card");
+    this.btnNavPrev = document.getElementById("btn-nav-prev");
+    this.btnNavNext = document.getElementById("btn-nav-next");
 
     this.state = GAME_STATES.MENU;
     this.previousState = GAME_STATES.MENU;
@@ -141,6 +143,31 @@ class CloudBalancerApp {
       }
     });
 
+    document.getElementById("btn-nav-home").addEventListener("click", () => {
+      this.setState(GAME_STATES.MENU);
+    });
+
+    document.getElementById("btn-nav-map").addEventListener("click", () => {
+      this.setState(GAME_STATES.LEVELMAP);
+    });
+
+    document.getElementById("btn-nav-prev").addEventListener("click", () => {
+      if (this.currentLevel > 1) {
+        this.startNewGame(this.currentLevel - 1);
+      }
+    });
+
+    document.getElementById("btn-nav-next").addEventListener("click", () => {
+      const nextLevel = this.currentLevel + 1;
+      if (nextLevel <= 3 && this.isLevelUnlocked(nextLevel)) {
+        this.startNewGame(nextLevel);
+      }
+    });
+
+    document.getElementById("btn-nav-restart").addEventListener("click", () => {
+      this.startNewGame(this.currentLevel);
+    });
+
     document.getElementById("btn-resume").addEventListener("click", () => {
       this.setState(GAME_STATES.PLAYING);
     });
@@ -214,6 +241,9 @@ class CloudBalancerApp {
 
     const isPlaying = nextState === GAME_STATES.PLAYING;
     this.canvasControls.classList.toggle("hidden", !isPlaying);
+    if (isPlaying) {
+      this.syncNavButtons();
+    }
 
     if (nextState === GAME_STATES.GAMEOVER) {
       this.finalScore.textContent = String(this.score);
@@ -311,7 +341,20 @@ class CloudBalancerApp {
     });
   }
 
+  syncNavButtons() {
+    if (this.btnNavPrev) {
+      this.btnNavPrev.disabled = this.currentLevel <= 1;
+    }
+    if (this.btnNavNext) {
+      const nextLevel = this.currentLevel + 1;
+      this.btnNavNext.disabled = nextLevel > 3 || !this.isLevelUnlocked(nextLevel);
+    }
+  }
+
   startNewGame(level = 1) {
+    if (!this.isLevelUnlocked(level)) {
+      return;
+    }
     this.currentLevel = level;
     this.score = 0;
     this.load = 0;
