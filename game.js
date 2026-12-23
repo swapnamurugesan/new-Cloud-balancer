@@ -371,9 +371,10 @@ class CloudBalancerApp {
     this.currentLevel = level;
     this.score = 0;
     this.load = 0;
-    this.timeLeft = level === 2 ? 60 : 45;
+    this.timeLeft = level === 3 ? 60 : level === 2 ? 60 : 45;
     this.levelWon = false;
     this.draggingPacket = null;
+    this.effects = [];
 
     if (level === 3) {
       this.timeLeft = 60;
