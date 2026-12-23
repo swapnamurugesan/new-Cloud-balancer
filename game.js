@@ -47,6 +47,8 @@ class CloudBalancerApp {
     this.previousState = GAME_STATES.MENU;
     this.currentLevel = 1;
     this.progress = this.loadProgress();
+    this.soundEnabled = true;
+    this.audioCtx = null;
     this.score = 0;
     this.load = 0;
     this.timeLeft = 45;
@@ -92,6 +94,12 @@ class CloudBalancerApp {
   }
 
   bindEvents() {
+    document.getElementById("btn-sound").addEventListener("click", (e) => {
+      this.soundEnabled = !this.soundEnabled;
+      e.currentTarget.textContent = this.soundEnabled ? "Sound: ON" : "Sound: OFF";
+      e.currentTarget.setAttribute("aria-pressed", String(this.soundEnabled));
+    });
+
     document.getElementById("btn-start").addEventListener("click", () => {
       this.setState(GAME_STATES.LEVELMAP);
     });
@@ -251,6 +259,7 @@ class CloudBalancerApp {
     if (nextState === GAME_STATES.GAMEOVER) {
       this.finalScore.textContent = String(this.score);
     } else if (nextState === GAME_STATES.VICTORY) {
+      this.playSound("victory");
       const isFinalLevel = this.currentLevel === 3;
       if (this.victoryScore) {
         this.victoryScore.textContent = String(this.score);
@@ -569,6 +578,7 @@ class CloudBalancerApp {
       if (targetServer.load + pktValue <= targetServer.capacity) {
         targetServer.load += pktValue;
         targetServer.flash = 0.4;
+        this.playSound("place");
         this.spawnEffect(
           targetServer.x + targetServer.w / 2,
           targetServer.y + targetServer.h / 2,
@@ -599,6 +609,7 @@ class CloudBalancerApp {
       } else {
         targetServer.flash = 0.5;
         targetServer.warning = 0.6;
+        this.playSound("warning");
         this.spawnEffect(
           targetServer.x + targetServer.w / 2,
           targetServer.y + targetServer.h / 2,
@@ -712,6 +723,47 @@ class CloudBalancerApp {
 
   spawnEffect(x, y, color) {
     this.effects.push({ x, y, color, radius: 18, life: 0.45, maxLife: 0.45 });
+  }
+
+  playSound(type) {
+    if (!this.soundEnabled) return;
+    try {
+      if (!this.audioCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        this.audioCtx = new AudioCtx();
+      }
+      if (this.audioCtx.state === "suspended") {
+        this.audioCtx.resume();
+      }
+
+      const now = this.audioCtx.currentTime;
+      const playTone = (freq, start, duration, wave = "sine", gainVal = 0.08) => {
+        const osc = this.audioCtx.createOscillator();
+        const gain = this.audioCtx.createGain();
+        osc.type = wave;
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(gainVal, start);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+        osc.connect(gain);
+        gain.connect(this.audioCtx.destination);
+        osc.start(start);
+        osc.stop(start + duration);
+      };
+
+      if (type === "place") {
+        playTone(523.25, now, 0.12, "sine", 0.07);
+        playTone(659.25, now + 0.06, 0.14, "sine", 0.07);
+      } else if (type === "warning") {
+        playTone(220, now, 0.14, "triangle", 0.09);
+        playTone(165, now + 0.08, 0.18, "triangle", 0.08);
+      } else if (type === "victory") {
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          playTone(freq, now + i * 0.09, 0.22, "sine", 0.08);
+        });
+      }
+    } catch {
+      // Ignore audio errors on restricted browsers
+    }
   }
 
   drawBackground(ctx, width, height) {
