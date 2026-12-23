@@ -987,20 +987,35 @@ class CloudBalancerApp {
       ctx.stroke();
       ctx.restore();
 
-      // Server label
-      ctx.fillStyle = "#f1f5f9";
+      // Server label & status LED
+      ctx.fillStyle = "#f8fafc";
       ctx.font = "700 15px Inter, Segoe UI, sans-serif";
       ctx.fillText(s.label, s.x + s.w / 2, s.y + 28);
+
+      ctx.fillStyle = isFull ? "#f43f5e" : "#5ce1e6";
+      ctx.beginPath();
+      ctx.arc(s.x + 18, s.y + 23, 3.5, 0, Math.PI * 2);
+      ctx.fill();
 
       // Load bar background
       const barX = s.x + 22;
       const barY = s.y + 46;
       const barW = s.w - 44;
       const barH = 128;
-      ctx.fillStyle = "rgba(5, 8, 20, 0.8)";
+      ctx.fillStyle = "rgba(5, 8, 20, 0.85)";
       ctx.beginPath();
       ctx.roundRect(barX, barY, barW, barH, 8);
       ctx.fill();
+
+      // Subtle server blade lines
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
+      ctx.lineWidth = 1;
+      for (let by = barY + 24; by < barY + barH - 8; by += 24) {
+        ctx.beginPath();
+        ctx.moveTo(barX + 6, by);
+        ctx.lineTo(barX + barW - 6, by);
+        ctx.stroke();
+      }
 
       // Live load fill
       if (ratio > 0) {
