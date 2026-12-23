@@ -35,6 +35,8 @@ class CloudBalancerApp {
     this.hudTimer = document.getElementById("hud-timer");
     this.finalScore = document.getElementById("final-score");
     this.victoryScore = document.getElementById("victory-score");
+    this.victoryTitle = document.getElementById("victory-title");
+    this.btnVictoryPrev = document.getElementById("btn-victory-prev");
 
     this.state = GAME_STATES.MENU;
     this.previousState = GAME_STATES.MENU;
@@ -150,6 +152,12 @@ class CloudBalancerApp {
       this.setState(GAME_STATES.MENU);
     });
 
+    document.getElementById("btn-victory-prev").addEventListener("click", () => {
+      if (this.currentLevel > 1) {
+        this.startNewGame(this.currentLevel - 1);
+      }
+    });
+
     document.getElementById("btn-victory-replay").addEventListener("click", () => {
       this.startNewGame(this.currentLevel);
     });
@@ -204,8 +212,16 @@ class CloudBalancerApp {
 
     if (nextState === GAME_STATES.GAMEOVER) {
       this.finalScore.textContent = String(this.score);
-    } else if (nextState === GAME_STATES.VICTORY && this.victoryScore) {
-      this.victoryScore.textContent = String(this.score);
+    } else if (nextState === GAME_STATES.VICTORY) {
+      if (this.victoryScore) {
+        this.victoryScore.textContent = String(this.score);
+      }
+      if (this.victoryTitle) {
+        this.victoryTitle.textContent = `CONGRATULATIONS! Level ${this.currentLevel} Completed`;
+      }
+      if (this.btnVictoryPrev) {
+        this.btnVictoryPrev.classList.toggle("hidden", this.currentLevel <= 1);
+      }
     }
   }
 
