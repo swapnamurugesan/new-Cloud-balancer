@@ -159,6 +159,9 @@ body::before {
   display: block;
   width: 100%;
   height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .screen {
@@ -197,6 +200,8 @@ body::before {
     inset 0 1px 0 rgba(255, 255, 255, 0.1);
   transform: translateY(10px) scale(0.98);
   transition: transform var(--transition-smooth);
+  max-height: 92%;
+  overflow-y: auto;
 }
 
 .screen.active .screen-card {
@@ -667,17 +672,39 @@ body::before {
 
 @media (max-width: 640px) {
   body {
-    padding: 0.75rem;
+    padding: 0.5rem;
   }
 
   .top-bar {
     flex-direction: column;
-    gap: 0.6rem;
-    padding: 0.75rem 1rem;
+    gap: 0.5rem;
+    padding: 0.65rem 0.85rem;
+  }
+
+  .hud-pills {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.45rem;
   }
 
   .screen-card {
-    padding: 1.5rem 1.25rem;
+    padding: 1.25rem 1rem;
+  }
+
+  .level-node {
+    width: 72px;
+    height: 72px;
+  }
+
+  .canvas-controls {
+    top: 0.45rem;
+    right: 0.45rem;
+    gap: 0.25rem;
+  }
+
+  .btn-icon {
+    padding: 0.3rem 0.52rem;
+    font-size: 0.7rem;
   }
 
   .button-group {
@@ -686,5 +713,9 @@ body::before {
 
   .btn {
     width: 100%;
+  }
+
+  .canvas-controls .btn {
+    width: auto;
   }
 }
