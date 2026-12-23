@@ -49,6 +49,8 @@ class CloudBalancerApp {
 
     this.servers = [];
     this.packets = [];
+    this.level2Links = [];
+    this.level2Pulses = [];
     this.draggingPacket = null;
     this.dragOffset = { x: 0, y: 0 };
     this.statusMessage = "";
@@ -280,17 +282,25 @@ class CloudBalancerApp {
     this.currentLevel = level;
     this.score = 0;
     this.load = 0;
-    this.timeLeft = 45;
+    this.timeLeft = level === 2 ? 60 : 45;
     this.levelWon = false;
     this.draggingPacket = null;
-    this.statusMessage = "Drag all 5 packets onto servers (Max 5 per server)";
 
-    this.initLevel1();
+    if (level === 2) {
+      this.statusMessage = "Balance weighted packets across 4 servers (Max 6 each)";
+      this.initLevel2();
+    } else {
+      this.statusMessage = "Drag all 5 packets onto servers (Max 5 per server)";
+      this.initLevel1();
+    }
+
     this.updateHud();
     this.setState(GAME_STATES.PLAYING);
   }
 
   initLevel1() {
+    this.level2Links = [];
+    this.level2Pulses = [];
     this.servers = [
       { id: "A", label: "Server A", x: 145, y: 120, w: 150, h: 220, capacity: 5, load: 0, flash: 0 },
       { id: "B", label: "Server B", x: 405, y: 120, w: 150, h: 220, capacity: 5, load: 0, flash: 0 },
@@ -304,7 +314,55 @@ class CloudBalancerApp {
       return {
         id: idx + 1,
         num: idx + 1,
+        value: 1,
         color,
+        x: homeX,
+        y: homeY,
+        homeX,
+        homeY,
+        radius: 24,
+        placed: false,
+      };
+    });
+  }
+
+  initLevel2() {
+    this.servers = [
+      { id: "A", label: "Server A", x: 95, y: 120, w: 140, h: 215, capacity: 6, load: 0, flash: 0 },
+      { id: "B", label: "Server B", x: 305, y: 120, w: 140, h: 215, capacity: 6, load: 0, flash: 0 },
+      { id: "C", label: "Server C", x: 515, y: 120, w: 140, h: 215, capacity: 6, load: 0, flash: 0 },
+      { id: "D", label: "Server D", x: 725, y: 120, w: 140, h: 215, capacity: 6, load: 0, flash: 0 },
+    ];
+
+    this.level2Links = [
+      { x1: 235, y1: 225, x2: 305, y2: 225 },
+      { x1: 445, y1: 225, x2: 515, y2: 225 },
+      { x1: 655, y1: 225, x2: 725, y2: 225 },
+    ];
+
+    this.level2Pulses = this.level2Links.map((_, idx) => ({
+      linkIndex: idx,
+      t: idx * 0.3,
+      speed: 0.55,
+    }));
+
+    const specs = [
+      { value: 3, color: "#9d5cff" },
+      { value: 2, color: "#5ce1e6" },
+      { value: 1, color: "#34d399" },
+      { value: 3, color: "#f472b6" },
+      { value: 2, color: "#5b8cff" },
+      { value: 1, color: "#fbbf24" },
+    ];
+
+    this.packets = specs.map((spec, idx) => {
+      const homeX = 180 + idx * 120;
+      const homeY = 445;
+      return {
+        id: idx + 1,
+        num: spec.value,
+        value: spec.value,
+        color: spec.color,
         x: homeX,
         y: homeY,
         homeX,
@@ -358,12 +416,13 @@ class CloudBalancerApp {
     );
 
     if (targetServer) {
-      if (targetServer.load < targetServer.capacity) {
-        targetServer.load += 1;
+      const pktValue = pkt.value || 1;
+      if (targetServer.load + pktValue <= targetServer.capacity) {
+        targetServer.load += pktValue;
         targetServer.flash = 0.4;
         pkt.placed = true;
-        this.score += 100;
-        this.statusMessage = `Packet #${pkt.num} routed to ${targetServer.label}`;
+        this.score += 100 * pktValue;
+        this.statusMessage = `Packet (+${pktValue}) routed to ${targetServer.label}`;
 
         const totalLoad = this.servers.reduce((sum, s) => sum + s.load, 0);
         const totalCap = this.servers.reduce((sum, s) => sum + s.capacity, 0);
@@ -385,7 +444,7 @@ class CloudBalancerApp {
         return;
       } else {
         targetServer.flash = 0.5;
-        this.statusMessage = `${targetServer.label} is at max capacity (5/5)!`;
+        this.statusMessage = `${targetServer.label} would overload (Max ${targetServer.capacity})!`;
       }
     }
 
@@ -425,6 +484,10 @@ class CloudBalancerApp {
         return;
       }
       this.updateHud();
+    }
+
+    for (const pulse of this.level2Pulses) {
+      pulse.t = (pulse.t + pulse.speed * deltaSeconds) % 1;
     }
 
     for (const server of this.servers) {
@@ -586,11 +649,33 @@ class CloudBalancerApp {
     ctx.textAlign = "center";
     ctx.fillStyle = "#f1f5f9";
     ctx.font = "700 18px Inter, Segoe UI, sans-serif";
-    ctx.fillText("LEVEL 1: SERVER SETUP", width / 2, 42);
+    const levelTitle = this.currentLevel === 2 ? "LEVEL 2: CLOUD TRAFFIC" : "LEVEL 1: SERVER SETUP";
+    ctx.fillText(levelTitle, width / 2, 42);
 
     ctx.fillStyle = "#5ce1e6";
     ctx.font = "600 13px Inter, Segoe UI, sans-serif";
     ctx.fillText(this.statusMessage, width / 2, 66);
+
+    // Animated data movement between servers (Level 2)
+    if (this.level2Links.length > 0) {
+      ctx.strokeStyle = "rgba(92, 225, 230, 0.35)";
+      ctx.lineWidth = 2;
+      for (const link of this.level2Links) {
+        ctx.beginPath();
+        ctx.moveTo(link.x1, link.y1);
+        ctx.lineTo(link.x2, link.y2);
+        ctx.stroke();
+      }
+      for (const pulse of this.level2Pulses) {
+        const link = this.level2Links[pulse.linkIndex];
+        const px = link.x1 + (link.x2 - link.x1) * pulse.t;
+        const py = link.y1 + (link.y2 - link.y1) * pulse.t;
+        ctx.fillStyle = "#5ce1e6";
+        ctx.beginPath();
+        ctx.arc(px, py, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
 
     // Draw 3 Server Towers
     for (const s of this.servers) {
