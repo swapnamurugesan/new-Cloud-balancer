@@ -53,6 +53,8 @@ class CloudBalancerApp {
     this.packets = [];
     this.level2Links = [];
     this.level2Pulses = [];
+    this.spawnTimer = 0;
+    this.nextPacketId = 1;
     this.draggingPacket = null;
     this.dragOffset = { x: 0, y: 0 };
     this.statusMessage = "";
@@ -302,7 +304,11 @@ class CloudBalancerApp {
     this.levelWon = false;
     this.draggingPacket = null;
 
-    if (level === 2) {
+    if (level === 3) {
+      this.timeLeft = 60;
+      this.statusMessage = "Rescue the cluster! Drag from the moving queue or between servers (Max 8)";
+      this.initLevel3();
+    } else if (level === 2) {
       this.statusMessage = "Balance weighted packets across 4 servers (Max 6 each)";
       this.initLevel2();
     } else {
@@ -389,6 +395,46 @@ class CloudBalancerApp {
     });
   }
 
+  initLevel3() {
+    this.level2Links = [];
+    this.level2Pulses = [];
+    this.spawnTimer = 0;
+    this.nextPacketId = 1;
+
+    this.servers = [
+      { id: "A", label: "Server A", x: 95, y: 120, w: 140, h: 215, capacity: 8, load: 2, flash: 0 },
+      { id: "B", label: "Server B", x: 305, y: 120, w: 140, h: 215, capacity: 8, load: 1, flash: 0 },
+      { id: "C", label: "Server C", x: 515, y: 120, w: 140, h: 215, capacity: 8, load: 0, flash: 0 },
+      { id: "D", label: "Server D", x: 725, y: 120, w: 140, h: 215, capacity: 8, load: 0, flash: 0 },
+    ];
+
+    this.packets = [];
+    this.spawnQueuePacket(560);
+    this.spawnQueuePacket(740);
+  }
+
+  spawnQueuePacket(startX = 910) {
+    const palette = [
+      { value: 1, color: "#34d399" },
+      { value: 2, color: "#5ce1e6" },
+      { value: 3, color: "#9d5cff" },
+    ];
+    const pick = palette[this.nextPacketId % palette.length];
+    this.packets.push({
+      id: this.nextPacketId++,
+      num: pick.value,
+      value: pick.value,
+      color: pick.color,
+      x: startX,
+      y: 445,
+      homeX: startX,
+      homeY: 445,
+      radius: 23,
+      placed: false,
+      fromServer: null,
+    });
+  }
+
   getCanvasPoint(event) {
     const rect = this.canvas.getBoundingClientRect();
     const scaleX = this.canvas.width / rect.width;
@@ -410,7 +456,33 @@ class CloudBalancerApp {
       if (dist <= pkt.radius + 6) {
         this.draggingPacket = pkt;
         this.dragOffset = { x: pt.x - pkt.x, y: pt.y - pkt.y };
-        break;
+        return;
+      }
+    }
+
+    // Level 3: allow dragging a 1-unit workload between servers to rebalance
+    if (this.currentLevel === 3) {
+      const sourceServer = this.servers.find(
+        (s) => s.load > 0 && pt.x >= s.x && pt.x <= s.x + s.w && pt.y >= s.y && pt.y <= s.y + s.h
+      );
+      if (sourceServer) {
+        sourceServer.load -= 1;
+        const transferPkt = {
+          id: this.nextPacketId++,
+          num: 1,
+          value: 1,
+          color: "#5ce1e6",
+          x: pt.x,
+          y: pt.y,
+          homeX: sourceServer.x + sourceServer.w / 2,
+          homeY: sourceServer.y + sourceServer.h / 2,
+          radius: 20,
+          placed: false,
+          fromServer: sourceServer,
+        };
+        this.packets.push(transferPkt);
+        this.draggingPacket = transferPkt;
+        this.dragOffset = { x: 0, y: 0 };
       }
     }
   }
@@ -445,7 +517,7 @@ class CloudBalancerApp {
         this.load = Math.round((totalLoad / totalCap) * 100);
         this.updateHud();
 
-        if (this.packets.every((p) => p.placed)) {
+        if (this.currentLevel !== 3 && this.packets.every((p) => p.placed)) {
           this.levelWon = true;
           this.score += Math.ceil(this.timeLeft) * 10;
           this.updateHud();
@@ -462,6 +534,12 @@ class CloudBalancerApp {
         targetServer.flash = 0.5;
         this.statusMessage = `${targetServer.label} would overload (Max ${targetServer.capacity})!`;
       }
+    }
+
+    if (pkt.fromServer) {
+      pkt.fromServer.load += pkt.value || 1;
+      pkt.placed = true;
+      return;
     }
 
     pkt.x = pkt.homeX;
@@ -496,9 +574,44 @@ class CloudBalancerApp {
       if (this.timeLeft <= 0) {
         this.timeLeft = 0;
         this.updateHud();
-        this.setState(GAME_STATES.GAMEOVER);
+        if (this.currentLevel === 3) {
+          this.levelWon = true;
+          this.score += 300;
+          this.updateHud();
+          this.completeCurrentLevel();
+          this.setState(GAME_STATES.VICTORY);
+        } else {
+          this.setState(GAME_STATES.GAMEOVER);
+        }
         return;
       }
+
+      if (this.currentLevel === 3) {
+        this.spawnTimer += deltaSeconds;
+        if (this.spawnTimer >= 2.6) {
+          this.spawnTimer = 0;
+          this.spawnQueuePacket(910);
+        }
+
+        for (const pkt of this.packets) {
+          if (pkt.placed || pkt === this.draggingPacket || pkt.fromServer) continue;
+          pkt.x -= 36 * deltaSeconds;
+          pkt.homeX = pkt.x;
+          if (pkt.x < 75) {
+            pkt.placed = true;
+            const least = [...this.servers].sort((a, b) => a.load - b.load)[0];
+            if (least && least.load + pkt.value <= least.capacity) {
+              least.load += pkt.value;
+              least.flash = 0.35;
+              this.statusMessage = `Auto-routed (+${pkt.value}) to ${least.label}`;
+            } else {
+              this.setState(GAME_STATES.GAMEOVER);
+              return;
+            }
+          }
+        }
+      }
+
       this.updateHud();
     }
 
@@ -665,7 +778,12 @@ class CloudBalancerApp {
     ctx.textAlign = "center";
     ctx.fillStyle = "#f1f5f9";
     ctx.font = "700 18px Inter, Segoe UI, sans-serif";
-    const levelTitle = this.currentLevel === 2 ? "LEVEL 2: CLOUD TRAFFIC" : "LEVEL 1: SERVER SETUP";
+    const levelTitle =
+      this.currentLevel === 3
+        ? "LEVEL 3: CLOUD RESCUE"
+        : this.currentLevel === 2
+          ? "LEVEL 2: CLOUD TRAFFIC"
+          : "LEVEL 1: SERVER SETUP";
     ctx.fillText(levelTitle, width / 2, 42);
 
     ctx.fillStyle = "#5ce1e6";
